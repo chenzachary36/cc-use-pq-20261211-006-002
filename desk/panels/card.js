@@ -12,18 +12,22 @@ export async function render(id, edition, active) {
   let selected = 0;
   const choices = el('div', undefined, 'line');
   for (const item of entry.materials) {
-    choices.append(button(item.title, async () => {
+    const choice = button(item.title, async () => {
       const turn = ++selected;
       content.replaceChildren(el('p', '正在读取公开材料'));
       try {
         const document = await fetchJson(source + '/materials/' + item.id + query);
         if (turn === selected && active()) {
-          content.replaceChildren(el('h3', document.title), el('p', document.body));
+          content.replaceChildren(el('h3', document.title),
+            el('p', '署名小组：' + document.groups.map(group => group.name).join('、'), 'hint'),
+            el('p', document.body));
         }
       } catch (error) {
         if (turn === selected && active()) content.replaceChildren(el('p', error.message, 'error'));
       }
-    }));
+    });
+    choice.append(el('small', item.groups.map(group => group.name).join('、')));
+    choices.append(choice);
   }
   node.append(choices, content);
   return node;

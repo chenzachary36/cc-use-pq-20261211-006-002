@@ -1,6 +1,6 @@
 import { button, el, fetchJson, field, rowlist, time } from '../ui.js';
 
-const evidenceLabels = { added: '新增材料', removed: '减少材料', updated: '材料更新' };
+const evidenceLabels = { added: '新增材料', removed: '减少材料', updated: '材料更新', attribution: '署名归属变动' };
 const placementLabels = { slot: '场次', location: '地点', start: '开始', minutes: '时长' };
 
 function cardSummary(item) {
@@ -24,7 +24,13 @@ function report(data) {
       const after = row.key === 'start' ? time(row.current) : row.current;
       return placementLabels[row.key] + ' · ' + before + ' → ' + after;
     });
-    const evidence = item.materials.map(row => evidenceLabels[row.change] + ' · ' + row.title);
+    const evidence = item.materials.map(row => {
+      if (row.change === 'attribution' && row.groups) {
+        return evidenceLabels.attribution + ' · ' + row.title + ' · '
+          + row.groups.previous.join('、') + ' → ' + row.groups.current.join('、');
+      }
+      return evidenceLabels[row.change] + ' · ' + row.title;
+    });
     section.append(el('summary', item.title), rowlist([...placements, ...evidence]));
     if (item.details.length) section.append(el('p', '展项说明有变化', 'hint'));
     root.append(section);

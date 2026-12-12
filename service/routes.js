@@ -79,6 +79,7 @@ function readDesk(store, parts, url) {
     case 'editor': return store.editor(entry);
     case 'permissions': return store.permissions(entry);
     case 'reviews': return store.reviews(entry);
+    case 'attestations': return store.attestations(entry);
     case 'schedule': return store.schedule(entry);
     case 'activity': return store.activity(entry, numeric(url, 'before'));
     default: return exists(undefined, '展项管理接口');

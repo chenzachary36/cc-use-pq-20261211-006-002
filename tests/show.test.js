@@ -17,6 +17,8 @@ test('reservation checks capability, allotted duration, team overlap and booth o
   send('TEAM-T', 'submit', tall);
   const same = specimen('TEAM-P');
   same.team = store.state('TEAM-S').entry.team;
+  same.groups = [{ id: 'G-TEAM-S', name: '共用出展小组' }];
+  for (const item of same.media) item.groups = ['G-TEAM-S'];
   send('TEAM-P', 'submit', same);
   declined(() => send('TEAM-W', 'reserve', { slot: 'EAST-1' }), 'SLOT_CAPABILITY', { feature: false, duration: true });
   declined(() => send('TEAM-T', 'reserve', { slot: 'STAGE-1' }), 'SLOT_CAPABILITY', { feature: true, duration: false });

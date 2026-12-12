@@ -1,8 +1,10 @@
 import { code, fields, choice, exists, requireRule, text } from './terms.js';
-import { materialById } from './submission.js';
+import { materialById, materialGroups } from './submission.js';
+import { isContested } from './attestation.js';
 
 export const reviewerRoles = ['coach', 'curator'];
 const requiredKinds = ['story', 'results'];
+const roleKind = { coach: 'results', curator: 'story' };
 
 export function permission(entry, value, previous, at) {
   fields(value, ['id', 'status', 'note'], '披露授权');
@@ -35,10 +37,28 @@ export function review(entry, value, previous, at) {
   } };
 }
 
-export function approvedMaterials(state) {
-  return state.entry.media.filter(item => {
+function allowed(entry, state) {
+  return entry.media.filter(item => {
     const grant = state.permissions[item.id];
-    return item.scope === 'candidate' && grant?.status === 'allow' && grant.version === state.entry.version;
+    return item.scope === 'candidate' && grant?.status === 'allow' && grant.version === entry.version;
+  });
+}
+
+export function approvedMaterials(state) {
+  return allowed(state.entry, state).filter(item =>
+    !isContested(state.entry, item.id, state.attestations));
+}
+
+export function frozenMaterials(state) {
+  return allowed(state.entry, state).filter(item =>
+    isContested(state.entry, item.id, state.attestations)).map(item => item.id);
+}
+
+function reviewHolds(entry, attestations, record, kind) {
+  if (record?.decision !== 'pass' || record.version !== entry.version) return false;
+  return record.materials.some(id => {
+    const item = materialById(entry, id);
+    return item && item.kind === kind && !isContested(entry, id, attestations);
   });
 }
 
@@ -46,11 +66,13 @@ export function clearanceState(state) {
   const current = state.entry.version;
   const publicMaterials = approvedMaterials(state);
   const kinds = new Set(publicMaterials.map(item => item.kind));
-  const reviewed = reviewerRoles.filter(role => {
-    const record = state.reviews[role];
-    return record?.decision === 'pass' && record.version === current;
-  });
+  const reviewed = reviewerRoles.filter(role =>
+    reviewHolds(state.entry, state.attestations, state.reviews[role], roleKind[role]));
   const missing = requiredKinds.filter(kind => !kinds.has(kind));
-  return { reviewed, missing, approved: publicMaterials.map(item => item.id),
-    ready: reviewed.length === reviewerRoles.length && missing.length === 0 };
+  return {
+    reviewed, missing,
+    approved: publicMaterials.map(item => item.id),
+    frozen: frozenMaterials(state),
+    ready: reviewed.length === reviewerRoles.length && missing.length === 0
+  };
 }

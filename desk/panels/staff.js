@@ -3,6 +3,7 @@ import { button, el, fetchJson } from '../ui.js';
 const panels = {
   editor: ['提交材料', () => import('./editor.js')],
   approval: ['授权与审阅', () => import('./approval.js')],
+  attest: ['署名确认', () => import('./attest.js')],
   schedule: ['场次预留', () => import('./schedule.js')]
 };
 
@@ -87,6 +88,7 @@ export async function render(active) {
       workspace.replaceChildren(el('h3', '展项 ' + id),
         el('p', entry.title + ' · 第 ' + entry.version + ' 版 · '
           + (entry.clearance.ready ? '审阅授权齐备' : '审阅授权未齐'), 'hint'),
+        el('p', '出展小组：' + entry.groups.map(group => group.name).join('、'), 'hint'),
         el('p', entry.slot ? '已预留 ' + entry.slot : '未预留场次', 'hint'), tabs, content);
     } catch (error) {
       if (turn === selection && active()) workspace.replaceChildren(el('p', error.message, 'error'));

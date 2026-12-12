@@ -4,7 +4,7 @@ function availability(slot) {
   if (slot.selected) return '当前预留';
   if (!slot.feature || !slot.duration) return '设备或时长不满足';
   if (slot.takenBy) return '已被 ' + slot.takenBy + ' 占用';
-  if (slot.teamClash) return '与 ' + slot.teamClash + ' 的团队场次重叠';
+  if (slot.teamClash) return '与 ' + slot.teamClash + ' 的出展小组场次重叠';
   return '可预留';
 }
 

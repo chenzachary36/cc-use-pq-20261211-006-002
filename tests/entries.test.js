@@ -90,7 +90,8 @@ test('the same material identifiers on a revised submission do not preserve appr
   const changed = send('TEAM-A', 'revise', replacement);
   assert.equal(changed.entry.version, 2);
   assert.equal(changed.entry.slot, null);
-  assert.deepEqual(changed.entry.clearance, { missing: ['story','results'], approved: [], reviewed: [], ready: false });
+  assert.deepEqual(changed.entry.clearance,
+    { missing: ['story','results'], approved: [], frozen: [], reviewed: [], ready: false });
   assert.equal(store.evidence('TEAM-A','STORY').body, '替换的说明');
   assert.equal(store.editor('TEAM-A').revision, 8);
   assert.deepEqual(store.activity('TEAM-A').events.slice(0,3).map(event => event.action), ['revise','release','reserve']);

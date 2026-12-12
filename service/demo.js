@@ -1,18 +1,45 @@
 import { sessionSlots } from '../exhibition/schedule.js';
 
+function soloGroup(id) {
+  return [{ id: 'G-' + id, name: '示范小组 ' + id }];
+}
+
 export function specimen(id, profile = 'table') {
+  const groups = soloGroup(id);
+  const solo = [groups[0].id];
   return {
     title: '校园气象记录 ' + id,
     team: '示范团队 ' + id,
     summary: '现场展示对比不同测点的校园气象记录。',
     profile,
     minutes: 12,
+    groups,
     media: [
-      { id: 'STORY', kind: 'story', title: '演示说明', body: '在三处测点连续采集，演示按日期和区域筛选记录。', scope: 'candidate' },
-      { id: 'RESULT', kind: 'results', title: '测点对照', body: '使用合成序列比较上午与傍晚的差异，结果可在展台回放。', scope: 'candidate' },
-      { id: 'NOTE', kind: 'mentor', title: '内部备注', body: '仅供导师阅读的合成材料，不进展册。', scope: 'private' }
+      { id: 'STORY', kind: 'story', title: '演示说明', body: '在三处测点连续采集，演示按日期和区域筛选记录。', scope: 'candidate', groups: solo },
+      { id: 'RESULT', kind: 'results', title: '测点对照', body: '使用合成序列比较上午与傍晚的差异，结果可在展台回放。', scope: 'candidate', groups: solo },
+      { id: 'NOTE', kind: 'mentor', title: '内部备注', body: '仅供导师阅读的合成材料，不进展册。', scope: 'private', groups: solo }
     ]
   };
+}
+
+export function jointSpecimen(id, roster, profile = 'table') {
+  const data = specimen(id, profile);
+  data.title = '合创环境记录 ' + id;
+  data.team = roster.map(group => group.name).join(' · ');
+  data.summary = '多个合作小组联合完成的跨学院实训成果，现场逐件说明署名贡献。';
+  data.groups = roster;
+  const ids = roster.map(group => group.id);
+  data.media = [
+    { id: 'STORY', kind: 'story', title: '联合演示说明',
+      body: '合作小组共同整理跨学院测点的演示流程与分工。', scope: 'candidate', groups: ids },
+    { id: 'RESULT', kind: 'results', title: '联合测点对照',
+      body: '各小组分别采样后汇总对比上午与傍晚的差异。', scope: 'candidate', groups: ids },
+    { id: 'EXTRA', kind: 'results', title: '补充实验记录',
+      body: '由合作小组追加的补充采样记录，署名归属待共同确认。', scope: 'candidate', groups: [ids[0]] },
+    { id: 'NOTE', kind: 'mentor', title: '内部备注',
+      body: '仅供导师阅读的合成材料，不进展册。', scope: 'private', groups: ids }
+  ];
+  return data;
 }
 
 export function operator(store, prefix = 'DEMO') {

@@ -1,8 +1,9 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { code, integer, text, fields, conflict, choice, exists } from '../entries/terms.js';
-import { editData, materialById, submission } from '../entries/submission.js';
+import { editData, entryGroups, materialById, submission } from '../entries/submission.js';
 import { clearanceState, permission, review } from '../entries/clearance.js';
+import { attestation, attestationView } from '../entries/attestation.js';
 import { reserve, releaseBooking, scheduleView } from '../exhibition/schedule.js';
 import { publishProgram } from '../exhibition/program.js';
 
@@ -17,7 +18,7 @@ const schema = `
   );
   CREATE INDEX IF NOT EXISTS journal_scope ON journal(scope,sequence);
 `;
-const actions = ['submit', 'revise', 'permission', 'review', 'reserve', 'release', 'publish'];
+const actions = ['submit', 'revise', 'permission', 'review', 'attest', 'reserve', 'release', 'publish'];
 
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
@@ -29,12 +30,15 @@ function canonical(value) {
 }
 
 function emptyEntry(entry, revision) {
-  return { entry, revision, booking: null, permissions: {}, reviews: {}, releaseNote: null };
+  return { entry, revision, booking: null, permissions: {}, reviews: {},
+    attestations: {}, releaseNote: null };
 }
 
 function outline(state) {
   const { id, title, team, version, profile } = state.entry;
-  return { id, title, team, version, profile, revision: state.revision,
+  return { id, title, team, version, profile,
+    groups: entryGroups(state.entry).map(({ id: group, name }) => ({ id: group, name })),
+    revision: state.revision,
     slot: state.booking?.slot ?? null, clearance: clearanceState(state) };
 }
 
@@ -106,6 +110,13 @@ export class ExhibitStore {
   reviews(id) {
     const state = this.state(id);
     return { ...this.workspace(id), reviews: state.reviews };
+  }
+
+  attestations(id) {
+    const state = this.state(id);
+    return { ...this.workspace(id),
+      groups: entryGroups(state.entry),
+      attestations: attestationView(state.entry, state.attestations) };
   }
 
   evidence(entry, id) {
@@ -216,6 +227,9 @@ export class ExhibitStore {
         return { ...state, revision, permissions: permission(entry, data, state.permissions, at) };
       case 'review':
         return { ...state, revision, reviews: review(entry, data, state.reviews, at) };
+      case 'attest':
+        return { ...state, revision,
+          attestations: attestation(entry, data, state.attestations, at) };
       case 'reserve':
         return { ...state, revision, booking: reserve(state, data, this.states()) };
       case 'release':

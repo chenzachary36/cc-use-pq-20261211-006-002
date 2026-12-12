@@ -1,12 +1,16 @@
 import { approvedMaterials, clearanceState } from '../entries/clearance.js';
 import { code, conflict, exists, integer } from '../entries/terms.js';
+import { groupName, materialGroups } from '../entries/submission.js';
 import { slot, fit } from './schedule.js';
 
 function buildCard(state) {
   const { id, title, team, summary, profile, version, minutes } = state.entry;
   const schedule = slot(state.booking.slot);
-  const materials = approvedMaterials(state).map(({ id: materialId, title: name, kind, body }) => ({
-    id: materialId, title: name, kind, body
+  const materials = approvedMaterials(state).map(item => ({
+    id: item.id, title: item.title, kind: item.kind, body: item.body,
+    groups: materialGroups(state.entry, item).map(group => ({
+      id: group, name: groupName(state.entry, group)
+    }))
   }));
   return {
     id, title, team, summary, profile, version, minutes,

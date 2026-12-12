@@ -1,4 +1,5 @@
 import { code, conflict, exists, fields, text } from '../entries/terms.js';
+import { groupIds } from '../entries/submission.js';
 
 const locations = {
   EAST: { title: '东厅展区', features: ['table', 'screen'] },
@@ -28,8 +29,12 @@ function overlaps(left, right) {
 
 export function fit(entry, requested, candidates) {
   const booked = candidates.filter(other => other.booking && other.entry.id !== entry.id);
-  const teamClash = booked.find(other => other.entry.team === entry.team
-    && overlaps(requested, slot(other.booking.slot)));
+  const teams = groupIds(entry);
+  const teamClash = booked.find(other => {
+    if (!overlaps(requested, slot(other.booking.slot))) return false;
+    const partners = groupIds(other.entry);
+    return [...teams].some(group => partners.has(group));
+  });
   const occupied = booked.find(other => other.booking.slot === requested.id);
   return {
     feature: requested.features.includes(entry.profile),

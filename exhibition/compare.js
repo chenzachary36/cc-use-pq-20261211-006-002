@@ -6,15 +6,31 @@ function changes(before, after, keys) {
   ]);
 }
 
+function attributionOf(item) {
+  return (item.groups ?? []).map(group => group.id).sort();
+}
+
 function visibleEvidence(before, after) {
   const previous = new Map(before.map(item => [item.id, item]));
   const current = new Map(after.map(item => [item.id, item]));
   const differences = [];
   for (const [id, item] of previous) {
     const next = current.get(id);
-    if (!next) differences.push({ id, title: item.title, change: 'removed' });
-    else if (item.title !== next.title || item.kind !== next.kind || item.body !== next.body) {
-      differences.push({ id, title: next.title, change: 'updated' });
+    if (!next) {
+      differences.push({ id, title: item.title, change: 'removed' });
+      continue;
+    }
+    const sameText = item.title === next.title && item.kind === next.kind && item.body === next.body;
+    const sameAttribution = JSON.stringify(attributionOf(item)) === JSON.stringify(attributionOf(next));
+    if (!sameText || !sameAttribution) {
+      const row = { id, title: next.title, change: !sameText ? 'updated' : 'attribution' };
+      if (!sameAttribution) {
+        row.groups = {
+          previous: (item.groups ?? []).map(group => group.name),
+          current: (next.groups ?? []).map(group => group.name)
+        };
+      }
+      differences.push(row);
     }
   }
   for (const [id, item] of current) {

@@ -29,8 +29,13 @@ export async function render(context) {
       }
     });
     const decision = grants.permissions[item.id];
-    row.append(open, el('small', ' · ' + (item.scope === 'private'
-      ? '仅内部' : decision ? (decision.status === 'allow' ? '公开已授权' : '拒绝公开') : '待授权')));
+    const state = item.scope === 'private'
+      ? '仅内部'
+      : grants.clearance.frozen.includes(item.id)
+        ? '署名异议暂缓公开'
+        : decision ? (decision.status === 'allow' ? '公开已授权' : '拒绝公开')
+        : '待授权';
+    row.append(open, el('small', ' · ' + state));
     listing.append(row);
   }
   root.append(listing, preview, rowlist(roles.map(([id, title]) => title + ' · '
